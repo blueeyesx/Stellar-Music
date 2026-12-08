@@ -1,0 +1,66 @@
+name: Stellar Music - Native Symbian ARMv6 build
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "native/**"
+      - ".github/workflows/stellar-music-native.yml"
+      - "README.md"
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install symbian-platform tools
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install symbian-platform==0.3.0
+          symbian doctor
+
+      - name: Download ARMv6 Linux SDK
+        shell: bash
+        run: |
+          curl --location --fail --retry 3 \
+            https://github.com/hpnkv/symbian-platform/releases/download/v0.3.0/symbian-sdk-0.3.0-linux-x86_64.tar.gz \
+            --output "$RUNNER_TEMP/symbian-sdk.tar.gz"
+          sha256sum "$RUNNER_TEMP/symbian-sdk.tar.gz"
+
+      - name: Install native SDK
+        run: |
+          symbian sdk install "$RUNNER_TEMP/symbian-sdk" \
+            --archive "$RUNNER_TEMP/symbian-sdk.tar.gz"
+
+      - name: Build Stellar Music ARMv6
+        run: |
+          symbian app build --project ./native
+          symbian inspect --format e32 ./native/.symbian/build/stellar_music.exe
+
+      - name: Package SIS
+        run: |
+          symbian package --project ./native \
+            --artifact ./native/.symbian/build/stellar_music.exe \
+            --output ./native/.symbian/package
+          symbian inspect --format sis ./native/.symbian/package/stellar_music.sis
+
+      - name: Upload E32 and SIS artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: stellar-music-armv6-build
+          if-no-files-found: warn
+          path: |
+            native/.symbian/build/stellar_music.exe
+            native/.symbian/package/*.sis
+            native/.symbian/**/*.log
