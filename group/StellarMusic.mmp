@@ -1,0 +1,14 @@
+TARGET StellarMusic.exe
+TARGETTYPE exe
+UID 0x100039CE 0xE000A101
+SOURCEPATH ../src
+SOURCE StellarMusic.cpp
+SOURCE StellarMusicApplication.cpp
+SOURCE StellarMusicDocument.cpp
+SOURCE StellarMusicAppUi.cpp
+SOURCE StellarMusicContainer.cpp
+SOURCE MusicLibraryScanner.cpp
+SOURCE AudioPlayer.cpp
+USERINCLUDE ../inc
+SYSTEMINCLUDE \epoc32\include
+LIBRARY euser.lib apparc.lib cone.lib eikcore.lib avkon.lib eikcoctl.lib bafl.lib apgrfx.lib mediaclientaudio.lib
