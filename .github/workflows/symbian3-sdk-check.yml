@@ -1,0 +1,53 @@
+name: Stellar Music - Symbian^3 SDK check
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  inspect-sdk:
+    runs-on: windows-2022
+    timeout-minutes: 45
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+
+      - name: Download Symbian^3 SDK archive
+        shell: pwsh
+        run: |
+          $url = "https://github.com/blueeyesx/N-GBA/releases/download/symbian3-sdk-v1/Symbian_3_SDK_v1_0_en.zip"
+          $zip = Join-Path $env:RUNNER_TEMP "Symbian_3_SDK_v1_0_en.zip"
+          Invoke-WebRequest -Uri $url -OutFile $zip
+          $expected = "8838d687f0f80146338ca851185bb94700200be3bd32127b074201c76824b1d3"
+          $actual = (Get-FileHash -Algorithm SHA256 $zip).Hash.ToLowerInvariant()
+          Write-Host "SDK archive SHA256: $actual"
+          if ($actual -ne $expected) { throw "SDK archive SHA-256 mismatch" }
+          "SDK_ZIP=$zip" | Out-File -FilePath $env:GITHUB_ENV -Append
+
+      - name: Inspect SDK installer archive
+        shell: pwsh
+        run: |
+          $dest = Join-Path $env:RUNNER_TEMP "symbian-sdk-archive"
+          New-Item -ItemType Directory -Force -Path $dest | Out-Null
+          Expand-Archive -LiteralPath $env:SDK_ZIP -DestinationPath $dest -Force
+          Write-Host "Top-level archive entries:"
+          Get-ChildItem $dest | Select-Object Mode, Length, Name | Format-Table -AutoSize
+          Write-Host "Installer and build-tool candidates:"
+          $matches = Get-ChildItem $dest -Recurse -File -ErrorAction SilentlyContinue |
+            Where-Object { $_.Name -match '^(setup|install|bldmake|abld|makesis|signsis)(\.exe)?$' }
+          if ($matches) {
+            $matches | Select-Object FullName, Length | Format-Table -AutoSize
+          } else {
+            Write-Warning "No installer/build-tool executables were found at the archive root or below."
+          }
+          $matches | ForEach-Object { $_.FullName } | Out-File -FilePath "$env:GITHUB_WORKSPACE\sdk-candidates.txt"
+      
+      - name: Upload SDK inspection report
+        uses: actions/upload-artifact@v4
+        with:
+          name: symbian3-sdk-inspection
+          path: |
+            sdk-candidates.txt
+          if-no-files-found: warn
