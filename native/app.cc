@@ -67,13 +67,9 @@ int RunAudioTest(void* absl_nullable) {
 }  // namespace
 
 int main() {
-  CTrapCleanup* cleanup = CTrapCleanup::New();
-  if (cleanup == nullptr) return KErrNoMemory;
-  const TInt result = stellar_music_ui::Show(
+  return stellar_music_ui::Show(
       _L("STELLAR MUSIC"),
       _L("NATIVE SYMBIAN AUDIO ENGINE"),
       _L("Nokia E6 | Symbian Anna | ARMv6"),
       _L("AUDIO OUTPUT OK"), &RunAudioTest, nullptr);
-  delete cleanup;
-  return result;
 }
