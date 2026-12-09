@@ -36,7 +36,8 @@ jobs:
       - name: Install Symbian SDK
         run: |
           symbian sdk install "$RUNNER_TEMP/symbian-sdk" \
-            --archive "$RUNNER_TEMP/symbian-sdk.tar.gz"
+            --archive "$RUNNER_TEMP/symbian-sdk.tar.gz" \\
+            --workspace "$PWD"
           echo "$RUNNER_TEMP/symbian-sdk/bin" >> "$GITHUB_PATH"
 
       - name: Verify toolchain
