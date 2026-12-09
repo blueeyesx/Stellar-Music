@@ -1,0 +1,77 @@
+name: Stellar Music - Symbian ARMv6 CI
+
+on:
+  push:
+    branches: [ main, master ]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  symbian-armv6:
+    name: Build Stellar Music for Nokia E6 (Symbian Anna / ARMv6)
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+
+      - name: Install Symbian platform tools
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install "symbian-platform==0.3.0"
+
+      - name: Download ARMv6-capable Symbian SDK
+        run: |
+          curl --fail --location --retry 3 \
+            "https://github.com/hpnkv/symbian-platform/releases/download/v0.3.0/symbian-sdk-0.3.0-linux-x86_64.tar.gz" \
+            --output "$RUNNER_TEMP/symbian-sdk.tar.gz"
+
+      - name: Install Symbian SDK
+        run: |
+          symbian sdk install "$RUNNER_TEMP/symbian-sdk" \
+            --archive "$RUNNER_TEMP/symbian-sdk.tar.gz"
+          echo "$RUNNER_TEMP/symbian-sdk/bin" >> "$GITHUB_PATH"
+
+      - name: Verify toolchain
+        run: symbian doctor
+
+      - name: Build Stellar Music ARMv6 E32 executable
+        run: symbian app build --project native
+
+      - name: Inspect Stellar Music E32 executable
+        run: |
+          test -f native/.symbian/build/stellar_music.exe
+          symbian inspect --format e32 native/.symbian/build/stellar_music.exe
+
+      - name: Package Stellar Music SIS
+        run: |
+          symbian package --project native \
+            --artifact native/.symbian/build/stellar_music.exe \
+            --output native/.symbian/package
+          symbian inspect --format sis native/.symbian/package/stellar_music.sis
+
+      - name: Upload Stellar Music Nokia E6 ARMv6 SIS
+        uses: actions/upload-artifact@v4
+        with:
+          name: Stellar-Music-Nokia-E6-Symbian-Anna-ARMv6-SIS
+          path: native/.symbian/package/stellar_music.sis
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Upload build diagnostics
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: Stellar-Music-ARMv6-build-diagnostics
+          path: |
+            native/.symbian/build/
+            native/.symbian/package/
+          if-no-files-found: ignore
+          retention-days: 7
