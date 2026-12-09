@@ -1,0 +1,18 @@
+[project]
+name = "stellar_music_audio_test"
+kind = "e32-import"
+architecture = "armv6"
+cmake_preset = "symbian-pic"
+uid3 = 0xe000a103
+
+[package]
+uid = 0xe000a104
+name = "Stellar Music Audio Test"
+vendor = "Stellar Dragon"
+executable_name = "stellar_music_audio_test.exe"
+version = [0, 1, 0]
+
+[application]
+caption = "Stellar Audio Test"
+short_caption = "Audio Test"
+icon = "assets/icon.svg"
