@@ -60,7 +60,7 @@ jobs:
       - name: Upload Nokia E6 SIS
         uses: actions/upload-artifact@v4
         with:
-          name: Stellar-Music-Nokia-E6-Startup-Diagnostic-SIS
+          name: Stellar-Music-Nokia-E6-PCM-Audio-Test-SIS
           path: native/.symbian/package/stellar_music.sis
           if-no-files-found: error
           retention-days: 14
