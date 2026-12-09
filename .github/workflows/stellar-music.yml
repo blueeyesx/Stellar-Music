@@ -43,7 +43,7 @@ jobs:
         run: symbian doctor
 
       - name: Build Stellar Music ARMv6 E32 executable
-        run: symbian app build --project native
+        run: symbian build --project native --output native/.symbian/build
 
       - name: Inspect Stellar Music E32 executable
         run: |
