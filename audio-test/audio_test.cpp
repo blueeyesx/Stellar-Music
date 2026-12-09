@@ -1,6 +1,7 @@
 #include <absl/base/nullability.h>
 #include <e32base.h>
-#include <MdaAudioOutputStream.h>
+#include <mda/common/audio.h>
+#include <mdaaudiooutputstream.h>
 
 #include "ui.h"
 
