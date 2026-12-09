@@ -13,7 +13,7 @@ permissions:
 
 jobs:
   build:
-    name: Build Stellar Music for Nokia E6 (Symbian Anna / ARMv6)
+    name: Build Stellar Music and isolated audio test (Nokia E6 / ARMv6)
     runs-on: ubuntu-24.04
     steps:
       - name: Checkout
@@ -44,24 +44,41 @@ jobs:
       - name: Verify toolchain
         run: symbian doctor
 
-      - name: Build Stellar Music ARMv6
+      - name: Build both ARMv6 applications
         run: |
           symbian build --project native --output native/.symbian/build
           test -f native/.symbian/build/stellar_music.exe
+          test -f native/.symbian/build/stellar_music_audio_test.exe
           symbian inspect --format e32 native/.symbian/build/stellar_music.exe
+          symbian inspect --format e32 native/.symbian/build/stellar_music_audio_test.exe
 
-      - name: Package SIS
+      - name: Package stable diagnostic SIS
         run: |
           symbian package --project native \
             --artifact native/.symbian/build/stellar_music.exe \
-            --output native/.symbian/package
-          symbian inspect --format sis native/.symbian/package/stellar_music.sis
+            --output native/.symbian/package-stable
+          symbian inspect --format sis native/.symbian/package-stable/stellar_music.sis
 
-      - name: Upload Nokia E6 SIS
+      - name: Package isolated audio test SIS
+        run: |
+          symbian package --project native \
+            --artifact native/.symbian/build/stellar_music_audio_test.exe \
+            --output native/.symbian/package-audio-test
+          symbian inspect --format sis native/.symbian/package-audio-test/stellar_music_audio_test.sis
+
+      - name: Upload stable diagnostic SIS
         uses: actions/upload-artifact@v4
         with:
-          name: Stellar-Music-Nokia-E6-Startup-Diagnostic-SIS
-          path: native/.symbian/package/stellar_music.sis
+          name: Stellar-Music-Nokia-E6-Stable-Diagnostic-SIS
+          path: native/.symbian/package-stable/stellar_music.sis
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Upload isolated audio test SIS
+        uses: actions/upload-artifact@v4
+        with:
+          name: Stellar-Music-Nokia-E6-PCM-Audio-Test-SIS
+          path: native/.symbian/package-audio-test/stellar_music_audio_test.sis
           if-no-files-found: error
           retention-days: 14
 
@@ -72,6 +89,7 @@ jobs:
           name: Stellar-Music-ARMv6-build-diagnostics
           path: |
             native/.symbian/build/
-            native/.symbian/package/
+            native/.symbian/package-stable/
+            native/.symbian/package-audio-test/
           if-no-files-found: ignore
           retention-days: 7
