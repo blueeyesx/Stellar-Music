@@ -33,14 +33,14 @@ TInt Draw(CWsScreenDevice* absl_nonnull screen, CWindowGc* absl_nonnull gc,
   gc->DrawText(title, TPoint(24, 51));
   gc->DrawText(action, TPoint(24, 132));
   gc->DrawText(evidence, TPoint(24, 178));
-  if (!attempted) gc->DrawText(_L("RUN STARTUP CHECK"), TPoint(24, 272));
+  if (!attempted) gc->DrawText(_L("READY - PRESS PLAY PCM TEST"), TPoint(24, 272));
   else if (feature_result == KErrNone) gc->DrawText(result_caption, TPoint(24, 272));
   else {
     TBuf<32> status;
     status.Format(_L("ERROR: %d"), feature_result);
     gc->DrawText(status, TPoint(24, 272));
   }
-  gc->DrawText(_L("STARTUP CHECK"), TPoint(run_button.iTl.iX + 14, run_button.iTl.iY + 39));
+  gc->DrawText(_L("PLAY PCM TEST"), TPoint(run_button.iTl.iX + 14, run_button.iTl.iY + 39));
   gc->DrawText(_L("CLOSE"), TPoint(close_button.iTl.iX + 32, close_button.iTl.iY + 39));
   gc->DiscardFont();
   screen->ReleaseFont(font);
