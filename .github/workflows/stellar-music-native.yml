@@ -5,6 +5,7 @@ on:
   push:
     paths:
       - "native/**"
+      - "audio-test/**"
       - ".github/workflows/stellar-music-native.yml"
       - "README.md"
 
@@ -44,13 +45,17 @@ jobs:
       - name: Verify toolchain
         run: symbian doctor
 
-      - name: Build both ARMv6 applications
+      - name: Build stable ARMv6 diagnostic application
         run: |
           symbian build --project native --output native/.symbian/build
           test -f native/.symbian/build/stellar_music.exe
-          test -f native/.symbian/build/stellar_music_audio_test.exe
           symbian inspect --format e32 native/.symbian/build/stellar_music.exe
-          symbian inspect --format e32 native/.symbian/build/stellar_music_audio_test.exe
+
+      - name: Build isolated ARMv6 PCM audio test
+        run: |
+          symbian build --project audio-test --output audio-test/.symbian/build
+          test -f audio-test/.symbian/build/stellar_music_audio_test.exe
+          symbian inspect --format e32 audio-test/.symbian/build/stellar_music_audio_test.exe
 
       - name: Package stable diagnostic SIS
         run: |
@@ -61,10 +66,10 @@ jobs:
 
       - name: Package isolated audio test SIS
         run: |
-          symbian package --project native \
-            --artifact native/.symbian/build/stellar_music_audio_test.exe \
-            --output native/.symbian/package-audio-test
-          symbian inspect --format sis native/.symbian/package-audio-test/stellar_music_audio_test.sis
+          symbian package --project audio-test \
+            --artifact audio-test/.symbian/build/stellar_music_audio_test.exe \
+            --output audio-test/.symbian/package-audio-test
+          symbian inspect --format sis audio-test/.symbian/package-audio-test/stellar_music_audio_test.sis
 
       - name: Upload stable diagnostic SIS
         uses: actions/upload-artifact@v4
@@ -78,7 +83,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: Stellar-Music-Nokia-E6-PCM-Audio-Test-SIS
-          path: native/.symbian/package-audio-test/stellar_music_audio_test.sis
+          path: audio-test/.symbian/package-audio-test/stellar_music_audio_test.sis
           if-no-files-found: error
           retention-days: 14
 
@@ -90,6 +95,7 @@ jobs:
           path: |
             native/.symbian/build/
             native/.symbian/package-stable/
-            native/.symbian/package-audio-test/
+            audio-test/.symbian/package-audio-test/
+            audio-test/.symbian/build/
           if-no-files-found: ignore
           retention-days: 7
