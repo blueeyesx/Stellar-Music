@@ -1,22 +1,85 @@
+#include <absl/base/nullability.h>
 #include <e32base.h>
+#include <mda/common/audio.h>
+#include <mdaaudiooutputstream.h>
 
 #include "ui.h"
 
 namespace {
-TInt RunAudioLibraryCheck(void* /* context */) {
-  // Load the MMF audio stream client dynamically so a missing or incompatible
-  // DLL is reported by the diagnostic button instead of preventing app startup.
-  RLibrary audio_library;
-  const TInt error = audio_library.Load(_L("mediaclientaudiostream.dll"));
-  if (error == KErrNone) audio_library.Close();
+
+class PcmTone final : public MMdaAudioOutputStreamCallback {
+ public:
+  ~PcmTone() { delete stream_; }
+
+  void StartL() {
+    // 250 Hz square wave, signed little-endian PCM16, mono, 8 kHz.
+    // 2,000 samples produce a 250 ms test tone.
+    for (TInt sample = 0; sample < 2000; ++sample) {
+      const TInt value = sample % 32 < 16 ? 1000 : -1000;
+      samples_.Append(static_cast<TUint8>(value & 255));
+      samples_.Append(static_cast<TUint8>((value >> 8) & 255));
+    }
+
+    stream_ = CMdaAudioOutputStream::NewL(*this);
+    User::LeaveIfError(stream_->KeepOpenAtEnd());
+    settings_.iSampleRate = TMdaAudioDataSettings::ESampleRate8000Hz;
+    settings_.iChannels = TMdaAudioDataSettings::EChannelsMono;
+    stream_->Open(&settings_);
+    CActiveScheduler::Start();
+    User::LeaveIfError(error_);
+  }
+
+  void MaoscOpenComplete(TInt error) override {
+    if (error == KErrNone) {
+      stream_->SetVolume(stream_->MaxVolume() / 8);
+      TRAP(error, stream_->WriteL(samples_));
+    }
+    if (error != KErrNone) {
+      error_ = error;
+      CActiveScheduler::Stop();
+    }
+  }
+
+  void MaoscBufferCopied(TInt error, const TDesC8&) override {
+    if (error != KErrNone) {
+      error_ = error;
+      CActiveScheduler::Stop();
+    } else {
+      const TInt stopped = stream_->RequestStop();
+      if (stopped != KErrNone) {
+        error_ = stopped;
+        CActiveScheduler::Stop();
+      }
+    }
+  }
+
+  void MaoscPlayComplete(TInt error) override {
+    error_ = error == KErrUnderflow ? KErrNone : error;
+    CActiveScheduler::Stop();
+  }
+
+ private:
+  CMdaAudioOutputStream* absl_nullable stream_ = nullptr;
+  TMdaAudioDataSettings settings_;
+  TBuf8<4000> samples_;
+  TInt error_ = KErrNone;
+};
+
+TInt RunPcmTone(void* /* context */) {
+  CActiveScheduler scheduler;
+  CActiveScheduler::Install(&scheduler);
+  PcmTone tone;
+  TRAPD(error, tone.StartL());
+  CActiveScheduler::Install(nullptr);
   return error;
 }
+
 }  // namespace
 
 int main() {
   return stellar_music_ui::Show(
       _L("STELLAR MUSIC"),
-      _L("MMF AUDIO LIBRARY TEST"),
+      _L("250 Hz PCM AUDIO TEST"),
       _L("Nokia E6 | Symbian Anna | ARMv6"),
-      _L("AUDIO DLL LOAD OK"), &RunAudioLibraryCheck, nullptr);
+      _L("PCM PLAYBACK OK"), &RunPcmTone, nullptr);
 }
